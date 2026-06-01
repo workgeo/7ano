@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoNews: Repórter Investigativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Courier+Prime:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper-bg: #F4F4F0;
+            --ink-black: #1A1A1A;
+            --news-red: #D92323;
+            --news-grey: #E5E5E0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--paper-bg);
+            background-image: radial-gradient(#d1d1cc 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--ink-black);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Tipografia Especial do Jornal */
+        .font-headline { font-family: 'Playfair Display', serif; }
+        .font-typewriter { font-family: 'Courier Prime', monospace; }
+
+        .top-bar {
+            background-color: var(--news-red);
+            color: white;
+            text-align: center;
+            padding: 0.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.85rem;
+            width: 100%;
+            position: fixed;
+            top: 0; left: 0; z-index: 50;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .game-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            margin-top: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Cartão estilo "Folha de Jornal" ou "Prancheta" */
+        .card {
+            background: #FFFFFF;
+            border: 2px solid var(--ink-black);
+            border-top: 12px solid var(--ink-black);
+            border-radius: 4px;
+            box-shadow: 8px 8px 0px rgba(26, 26, 26, 0.15);
+            width: 100%;
+            max-width: 800px;
+            padding: 2.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        /* Inputs e Botões */
+        .input-reporter {
+            background: var(--news-grey);
+            border: 2px solid var(--ink-black);
+            color: var(--ink-black);
+            padding: 1.2rem;
+            width: 100%;
+            font-size: 1.2rem;
+            font-family: 'Courier Prime', monospace;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            outline: none;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .input-reporter:focus { border-color: var(--news-red); background: #FFF; box-shadow: 4px 4px 0px rgba(217, 35, 35, 0.2); }
+        .input-error { border-color: var(--news-red) !important; animation: shake 0.4s; }
+        
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        .btn-primary {
+            background: var(--news-red);
+            color: white;
+            font-weight: 800;
+            padding: 1.2rem 2rem;
+            border-radius: 4px;
+            border: 2px solid var(--ink-black);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 4px 4px 0px rgba(26, 26, 26, 1);
+            width: 100%;
+            font-size: 1.3rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-primary:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px rgba(26, 26, 26, 1); }
+        .btn-primary:active { transform: translate(4px, 4px); box-shadow: 0px 0px 0px rgba(26, 26, 26, 1); }
+
+        .btn-option {
+            background: #FFFFFF;
+            border: 2px solid var(--ink-black);
+            border-radius: 4px;
+            padding: 1rem;
+            text-align: left;
+            font-size: 1.1rem;
+            color: var(--ink-black);
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .btn-option:hover { background: var(--news-grey); transform: scale(1.01); border-color: var(--news-red); }
+
+        .letter-box { background: var(--ink-black); color: white; border: 1px solid var(--ink-black); font-family: 'Courier Prime', monospace;}
+        
+        .correct { background: #e6f4ea !important; border-color: #10b981 !important; color: #065f46 !important; }
+        .correct .letter-box { background: #10b981; color: white; border-color: #10b981;}
+        .incorrect { background: #fef2f2 !important; border-color: var(--news-red) !important; color: #991b1b !important; }
+
+        /* HUD - Cabeçalho da Página */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 1.5rem;
+            background: transparent;
+            padding: 1rem 0;
+            border-bottom: 2px dashed var(--ink-black);
+        }
+
+        .lives-display { font-size: 1.5rem; letter-spacing: 2px; }
+
+        .progress-bar-container { width: 100%; height: 12px; background-color: var(--news-grey); border: 1px solid var(--ink-black); margin-bottom: 2rem; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--ink-black); width: 100%; transition: width 0.1s linear, background 0.3s; }
+        .progress-bar.danger { background: var(--news-red); animation: pulse 1s infinite;}
+        
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Banner de Edição Especial */
+        .phase-banner {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.5) rotate(-5deg);
+            background: #FFF; border: 8px solid var(--news-red); padding: 3rem 5rem;
+            z-index: 100; text-align: center; opacity: 0; pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 15px 15px 0px rgba(0, 0, 0, 0.8);
+        }
+        .phase-banner.show { transform: translate(-50%, -50%) scale(1) rotate(-2deg); opacity: 1; }
+
+        /* Carimbo no Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: center; z-index: 50;
+        }
+        .modal-content {
+            background: #FFF; padding: 2.5rem; border: 4px solid var(--ink-black); box-shadow: 10px 10px 0px rgba(0, 0, 0, 1);
+            max-width: 90%; width: 600px; text-align: center; position: relative;
+        }
+        .stamp {
+            position: absolute; top: -20px; right: -20px; font-family: 'Courier Prime', monospace;
+            font-size: 2rem; font-weight: bold; padding: 0.5rem 1rem; border: 4px solid; transform: rotate(15deg);
+        }
+        .stamp-fact { color: #10b981; border-color: #10b981; }
+        .stamp-fake { color: var(--news-red); border-color: var(--news-red); }
+
+        .ranking-table th { color: var(--news-red); font-weight: 800; border-bottom: 2px solid var(--ink-black); padding: 1rem; text-transform: uppercase;}
+        .ranking-table td { padding: 1rem; border-bottom: 1px dashed #ccc; text-align: center; font-family: 'Courier Prime', monospace; font-weight: bold;}
+
+        @keyframes popIn { 0% { transform: scale(0.95) translateY(20px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+        .animate-pop { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">AGÊNCIA GEONEWS • EDIÇÃO URGENTE • REPORTAGEM EXCLUSIVA</div>
+
+    <div class="game-container">
+        
+        <div id="start-screen" class="card animate-pop">
+            <div class="text-6xl mb-4">📰🗞️</div>
+            <h1 class="text-6xl font-headline font-black mb-2 text-red-600 tracking-tight">
+                GeoNews
+            </h1>
+            <h2 class="text-2xl font-bold mb-6 font-typewriter text-gray-800 border-b-2 border-dashed border-gray-400 pb-4">Edição Especial: O Brasil em Transformação</h2>
+            
+            <div class="bg-gray-100 p-6 mb-8 text-left text-sm text-gray-800 border-l-4 border-red-600 space-y-3 font-medium">
+                <p><span class="font-bold text-red-600">PAUTA DO DIA:</span> Sua missão é investigar o passado e o presente do Brasil para descobrir por que as cidades lotaram, de onde vem nossa energia e para onde as fábricas foram.</p>
+                <p><span class="font-bold text-red-600">3 CAPÍTULOS:</span> A investigação possui 24 perguntas curtas divididas em 3 Pautas. Audiência (pontos) aumenta com respostas rápidas!</p>
+                <p><span class="font-bold text-red-600">FECHAMENTO DA EDIÇÃO:</span> O relógio corre. Você tem apenas <strong>30 segundos</strong> para enviar a resposta para a redação.</p>
+                <p><span class="font-bold text-red-600">EQUIPAMENTO:</span> Você tem um rolo com 5 poses (📸📸📸📸📸). Um erro ou estouro de tempo queima um filme (perde vida).</p>
+            </div>
+
+            <input type="text" id="player-name" class="input-reporter" placeholder="Assinatura do Repórter (Seu Nome)..." maxlength="15" autocomplete="off">
+            <button id="start-btn" class="btn-primary">Iniciar Investigação</button>
+        </div>
+
+        <div id="game-screen" class="card hidden w-full">
+            <div class="hud">
+                <div class="text-left w-1/3">
+                    <p class="text-xs text-red-600 uppercase font-black mb-1" id="phase-display">Pauta 1</p>
+                    <p class="text-lg font-typewriter font-bold">Pergunta <span id="question-number" class="text-red-600">1</span>/24</p>
+                </div>
+                <div class="text-center w-1/3">
+                    <p class="text-xs text-gray-500 uppercase font-bold mb-1">Audiência</p>
+                    <p class="text-3xl font-black text-black font-headline" id="score-display">0</p>
+                </div>
+                <div class="text-right w-1/3">
+                    <p class="text-xs text-gray-500 uppercase font-bold mb-1">Câmera (Vidas)</p>
+                    <p class="lives-display" id="lives-display">📸📸📸📸📸</p>
+                </div>
+            </div>
+            
+            <div class="progress-bar-container">
+                <div id="time-bar" class="progress-bar"></div>
+            </div>
+            
+            <h2 id="question-text" class="text-xl md:text-2xl font-headline font-bold mb-8 min-h-[90px] flex items-center justify-center leading-snug">
+                Analisando as fontes...
+            </h2>
+            
+            <div id="options-container" class="flex flex-col gap-3 font-inter">
+                <!-- Botões dinâmicos preenchidos via JS -->
+            </div>
+        </div>
+
+        <div id="phase-banner" class="phase-banner">
+            <h2 class="text-5xl font-headline font-black mb-3 text-red-600 uppercase" id="banner-title">Pauta 2</h2>
+            <p class="text-2xl font-typewriter font-bold text-gray-800" id="banner-subtitle">Urbano e Rural</p>
+        </div>
+
+        <div id="end-screen" class="card hidden animate-pop">
+            <h2 id="end-title" class="text-5xl font-headline font-black mb-2 text-red-600"></h2>
+            <p id="end-subtitle" class="text-xl font-typewriter font-bold text-gray-600 mb-6"></p>
+            
+            <div class="bg-gray-100 rounded p-6 mb-8 border-2 border-dashed border-gray-400">
+                <p class="text-lg mb-2 text-gray-800 uppercase font-black">Audiência Total Alcançada</p>
+                <p id="final-score" class="text-6xl font-headline font-black text-black mb-2">0</p>
+                <p id="feedback-message" class="text-sm font-medium text-gray-600"></p>
+            </div>
+
+            <h3 class="text-xl font-black uppercase mb-4 text-red-600 border-b-2 border-black pb-2">🎖️ Troféu Imprensa (Top 5)</h3>
+            <div class="mb-8 overflow-hidden">
+                <table class="w-full ranking-table" id="ranking-body">
+                    <!-- Preenchido via JS -->
+                </table>
+            </div>
+
+            <button id="restart-btn" class="btn-primary">Nova Matéria</button>
+        </div>
+
+    </div>
+
+    <div id="feedback-modal" class="modal-overlay hidden">
+        <div class="modal-content animate-pop">
+            <div id="modal-stamp" class="stamp stamp-fact">FATO!</div>
+            <h3 id="modal-title" class="text-4xl font-headline font-black mb-2"></h3>
+            <p id="modal-points" class="text-2xl font-typewriter font-bold mb-6"></p>
+            
+            <div class="bg-gray-100 p-5 text-left border-l-4 border-black mb-6">
+                <p id="modal-explanation" class="text-gray-800 text-base leading-relaxed font-medium"></p>
+            </div>
+            
+            <p id="life-warning" class="text-white font-black tracking-wide mb-5 hidden bg-red-600 py-2 uppercase">
+                ⚠️ Foto Queimada! Você perdeu uma câmera.
+            </p>
+            
+            <button id="next-question-btn" class="btn-primary">Próxima Página</button>
+        </div>
+    </div>
+
+    <script>
+        // PAUTA 1: Energia no Brasil (8 Questões Balanceadas)
+        const phase1Questions = [
+            {
+                question: "Nas anotações do repórter, qual é a definição exata de 'Matriz Energética' de um país?",
+                options: ["É a quantidade de chuva que cai nas áreas de planalto anualmente.", "É o conjunto de todas as fontes de energia que o país utiliza.", "É o número total de fábricas ativas na região sudeste do país.", "É a energia gasta exclusivamente pelos meios de transporte."],
+                answer: 1,
+                explanation: "Como anotamos na matéria, a matriz é a soma de tudo (água, sol, vento, petróleo) que mantém as luzes acesas e as máquinas funcionando."
+            },
+            {
+                question: "Em nossa investigação, descobrimos qual é a principal fonte de geração de eletricidade no Brasil?",
+                options: ["A queima de carvão mineral nas usinas do sul.", "A energia nuclear gerada no litoral fluminense.", "A força dos ventos nos grandes parques nordestinos.", "A força das águas nas usinas hidrelétricas."],
+                answer: 3,
+                explanation: "O Brasil usa seus rios de planalto volumosos (perenes) e a força da gravidade para gerar a maior parte da nossa eletricidade."
+            },
+            {
+                question: "Por que a nossa matéria de capa trata o uso do petróleo como um problema para o futuro?",
+                options: ["Porque os carros elétricos não conseguem usar baterias.", "Porque é muito barato e desvaloriza a economia local.", "Porque é uma fonte que se esgota e gera muita poluição.", "Porque sua extração paralisa as usinas hidrelétricas."],
+                answer: 2,
+                explanation: "Combustíveis fósseis (petróleo, carvão) não são renováveis (vão acabar) e sua queima é a grande vilã do aquecimento global."
+            },
+            {
+                question: "O governo costuma usar as Usinas Termelétricas como 'Plano B'. Quando isso acontece no Brasil?",
+                options: ["Quando não venta no nordeste brasileiro.", "Quando ocorre falta de chuva nos reservatórios.", "Quando as importações de baterias chinesas param.", "Quando há excesso de energia sobrando nas fábricas."],
+                answer: 1,
+                explanation: "Se a chuva falta e as hidrelétricas baixam o nível, ligamos as termelétricas. O problema é que a energia fica mais cara e poluente."
+            },
+            {
+                question: "Descobrimos que as hidrelétricas (energia limpa) causam um sério impacto ambiental. Qual é o principal?",
+                options: ["Secam completamente os rios causando desertos.", "Emitem fumaças tóxicas no ar das grandes capitais.", "Alagam áreas enormes, destruindo rios e animais.", "Causam tremores de terra pela força das turbinas."],
+                answer: 2,
+                explanation: "Para represar a água, imensas áreas de floresta precisam ser alagadas, o que desaloja populações e destrói o habitat dos animais."
+            },
+            {
+                question: "Na década de 1970, o Brasil inovou criando o 'Proálcool'. O que essa medida pioneira fez?",
+                options: ["Criou uma rede de trens movida a carvão vegetal.", "Substituiu o petróleo por energia solar nos carros.", "Começou a utilizar a cana-de-açúcar para criar Etanol.", "Proibiu a venda de qualquer tipo de combustível fóssil."],
+                answer: 2,
+                explanation: "Foi uma resposta fantástica à crise do petróleo: o Brasil passou a processar plantas (biocombustível) para mover veículos em grande escala."
+            },
+            {
+                question: "O Brasil possui um grande 'orgulho nacional' quando o assunto é energia. Qual diferencial é esse?",
+                options: ["Nossa matriz usa muito mais energia renovável que a média mundial.", "Toda a energia do país vem de complexos reatores nucleares.", "Somos o único país que não utiliza petróleo em nenhuma fábrica.", "Importamos energia elétrica de todos os vizinhos sul-americanos."],
+                answer: 0,
+                explanation: "Como usamos muita água, etanol, sol e vento, nossa matriz energética é uma das mais limpas e renováveis de todo o planeta!"
+            },
+            {
+                question: "Energia Solar e Eólica são excelentes, mas nossa redação encontrou um grande desafio nelas. Qual?",
+                options: ["Elas poluem demais os rios mais próximos.", "Elas não geram energia o suficiente para lâmpadas.", "Elas dependem totalmente das condições climáticas.", "Elas só podem ser instaladas nas regiões montanhosas."],
+                answer: 2,
+                explanation: "Se o vento para ou o dia fica nublado, a geração de energia cai. É muito difícil e caro guardar (armazenar) essa energia em baterias."
+            }
+        ];
+
+        // PAUTA 2: Urbanização e Êxodo Rural (8 Questões Balanceadas)
+        const phase2Questions = [
+            {
+                question: "O que marcou a 'Grande Virada' dos anos 1970 no gráfico da população brasileira?",
+                options: ["A população começou a migrar do litoral para os rios.", "A população urbana ultrapassou a rural pela primeira vez.", "As indústrias deixaram a cidade e foram para a selva.", "As fazendas adotaram o trabalho manual de forma massiva."],
+                answer: 1,
+                explanation: "A década de 70 foi o ponto de inflexão: o Brasil deixou de ser um país de camponeses e virou um país predominantemente urbano."
+            },
+            {
+                question: "Nos dicionários jornalísticos, como definimos perfeitamente o fenômeno do 'Êxodo Rural'?",
+                options: ["A saída das fábricas dos grandes centros urbanos.", "O retorno de famílias da Europa para as fazendas.", "A expansão das florestas sobre as cidades mortas.", "O deslocamento em massa de pessoas do campo para a cidade."],
+                answer: 3,
+                explanation: "O êxodo rural foi essa fuga ou marcha massiva de trabalhadores que deixaram a vida agrícola para buscar emprego nas grandes cidades."
+            },
+            {
+                question: "No século XX, o que serviu como um grande 'ímã' atraindo milhões de pessoas para as cidades?",
+                options: ["A oferta de terras grátis nas periferias centrais.", "A lei que proibia o cultivo de grãos pelo interior.", "A industrialização e a promessa de novos empregos.", "O fechamento total de todas as estradas vicinais."],
+                answer: 2,
+                explanation: "As novas fábricas, a construção civil e o comércio formaram uma miragem de vida melhor, atraindo quem buscava trabalho assalariado."
+            },
+            {
+                question: "Enquanto a cidade atraía pessoas, o que acontecia no campo que as 'expulsava' para fora de lá?",
+                options: ["O surgimento de shopping centers em áreas rurais.", "A proibição do plantio de cana e café pelo governo.", "O excesso de chuva que alagou todas as colheitas.", "A chegada de máquinas e tratores que tiraram os empregos."],
+                answer: 3,
+                explanation: "A mecanização agrícola substituiu a força de vários trabalhadores por um único trator, deixando os camponeses sem trabalho e sem renda."
+            },
+            {
+                question: "Qual foi o efeito colateral imediato desse inchaço rápido e descontrolado nas capitais?",
+                options: ["O crescimento organizado com moradias dignas para todos.", "O esvaziamento das áreas centrais para criação de parques.", "O surgimento de novos bairros sem estrutura e periferias.", "A redução rápida e instantânea de todos os engarrafamentos."],
+                answer: 2,
+                explanation: "As cidades não estavam prontas. Faltou asfalto, hospital, água e moradia. A solução foi a ocupação de áreas afastadas e favelas."
+            },
+            {
+                question: "Olhando para os dados do IBGE de 2021, qual é a situação atual do Brasil?",
+                options: ["A população está dividida meio a meio (50/50).", "Apenas 12,7% das pessoas vivem hoje no campo.", "Cerca de 80% das pessoas voltaram a morar em sítios.", "O país não possui mais moradores rurais registrados."],
+                answer: 1,
+                explanation: "A urbanização não parou. Hoje, somos um país extremamente urbano, com a imensa maioria (quase 90%) morando nas cidades."
+            },
+            {
+                question: "Como um bom repórter resumiria a relação entre a 'Industrialização' e o 'Êxodo Rural'?",
+                options: ["Um não teve nenhuma influência no destino do outro.", "A indústria empurrou os moradores para fora das vilas.", "O campo roubou os engenheiros que moravam nas cidades.", "Eles estão conectados: a fábrica atrai e a máquina rural expulsa."],
+                answer: 3,
+                explanation: "É uma via de mão dupla. As oportunidades da indústria puxaram a população urbana, enquanto a máquina agrícola empurrou quem ficou sem emprego."
+            },
+            {
+                question: "Nossa investigação mostra que o êxodo e a urbanização se concentraram apenas na Região Sudeste?",
+                options: ["Não, a partir de 1990 o Norte e Nordeste também incharam muito.", "Sim, as pessoas ficaram presas apenas em São Paulo e no Rio.", "Não, porém a migração ocorreu apenas rumo aos litorais frios do Sul.", "Sim, leis federais impediram o crescimento nas demais áreas."],
+                answer: 0,
+                explanation: "O fluxo mudou. Com fábricas e o agronegócio subindo no mapa, cidades do Norte, Nordeste e Centro-Oeste também sofreram forte expansão urbana."
+            }
+        ];
+
+        // PAUTA 3: Distribuição da Indústria (8 Questões Balanceadas)
+        const phase3Questions = [
+            {
+                question: "O que gerou a riqueza (dinheiro e estradas) que facilitou a abertura das primeiras fábricas em São Paulo?",
+                options: ["As reservas imensas de ouro e prata no litoral paulista.", "A exportação maciça e altamente lucrativa do café.", "A descoberta antecipada de poços de petróleo na serra.", "A ajuda financeira humanitária dos países da Europa."],
+                answer: 1,
+                explanation: "O lucro dos barões do café construiu as ferrovias, comprou geradores e atraiu imigrantes. Foi o 'alicerce' para a indústria nascer no Sudeste."
+            },
+            {
+                question: "Na geografia da indústria, o que é o fenômeno conhecido como 'Desconcentração Industrial'?",
+                options: ["A quebra e o fechamento permanente de fábricas pelo Brasil.", "O movimento de fábricas saindo de SP e indo para outros estados.", "A lei que impede a construção de pontes entre capitais e vilarejos.", "A venda de todas as indústrias nacionais para governos estrangeiros."],
+                answer: 1,
+                explanation: "É o processo onde as empresas deixam de focar apenas no 'foco' histórico (Sudeste) e passam a abrir filiais no Sul, Nordeste, Norte e Centro-Oeste."
+            },
+            {
+                question: "Os prefeitos começaram uma 'Guerra Fiscal' para atrair indústrias. Como eles faziam isso?",
+                options: ["Criavam impostos pesados e proibiam produtos do Sudeste.", "Ofereciam isenção de impostos e até mesmo terrenos de graça.", "Construíam muros enormes ao redor de suas prefeituras pacíficas.", "Obrigavam trabalhadores locais a prestarem serviço voluntário."],
+                answer: 1,
+                explanation: "Para gerar emprego local, os governadores davam 'descontos' gigantes em impostos (isenção) e doavam os lotes de terra para a fábrica se instalar."
+            },
+            {
+                question: "Por que muitas indústrias decidiram que era hora de 'fugir' das grandes capitais do Sudeste?",
+                options: ["Pelo trânsito caótico, terrenos muito caros e salários altos.", "Pela falta inexplicável de estradas pavimentadas em São Paulo.", "Por conta do rigoroso e congelante inverno ocorrido após 1980.", "Pelo fim abrupto e misterioso de toda a rede de energia elétrica."],
+                answer: 0,
+                explanation: "O Sudeste lotou. Os custos de produção subiram demais (imóveis caros, engarrafamentos, sindicatos fortes). Fugir para o interior e Nordeste ficou mais barato."
+            },
+            {
+                question: "Quando comparamos o mapa de 1970 com o mapa de 2020, o que fica claro visualmente?",
+                options: ["O fechamento imediato de todas as metalúrgicas em São Paulo.", "A criação de cidades industriais no meio de florestas submersas.", "A prova visual de que os círculos de fábricas espalharam-se pelo país.", "O fato de que apenas o Rio Grande do Sul concentra indústrias hoje."],
+                answer: 2,
+                explanation: "O mapa 'acendeu' em novas regiões. Os círculos que indicam vagas de emprego na indústria saltaram forte no Nordeste, Sul e Centro-Oeste."
+            },
+            {
+                question: "Se as fábricas se espalharam, por que o Sudeste ainda concentra a maior riqueza e o PIB da indústria?",
+                options: ["Porque os outros estados usam todo o dinheiro para o campo rural.", "O Nordeste possui indústrias, mas elas recusam o uso de máquinas.", "Porque a região Sul rompeu as redes de comércio interno nacional.", "Porque o Sudeste mantém a alta tecnologia e a 'cabeça' dos negócios."],
+                answer: 3,
+                explanation: "Fábricas de montagem barata saíram, mas as sedes bilionárias, os bancos, os robôs e as indústrias de ponta continuam em SP. É onde o dinheiro alto roda."
+            },
+            {
+                question: "A matéria aponta a 'Desindustrialização' como um problema para o Brasil atual. O que significa isso?",
+                options: ["A indústria parou de fabricar bens úteis, focando apenas em luxo.", "A indústria perdeu força de participação no bolo do dinheiro do país.", "Todos os trabalhadores pediram demissão e abandonaram as cidades.", "Aboliram as fábricas e todo mundo voltou a fazer roupa à mão."],
+                answer: 1,
+                explanation: "A indústria diminuiu no bolo do PIB. O Brasil exporta muita comida e minério bruto, mas as fábricas nacionais perdem feio na concorrência para a China, por exemplo."
+            },
+            {
+                question: "No fim da nossa investigação, como a nova 'Indústria 4.0' muda o ambiente de trabalho moderno?",
+                options: ["Traz a volta das antigas e perigosas máquinas movidas a carvão.", "Usa robôs, internet, inteligência artificial e exige mais estudo.", "Reduz salários pois qualquer trabalhador braçal pode fazê-la.", "Proíbe a comunicação em rede para não espalhar segredos locais."],
+                answer: 1,
+                explanation: "A fábrica de hoje ('inteligente') exige que a máquina converse com o celular. Isso pede menos força muscular e mais gente qualificada para programar."
+            }
+        ];
+
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let lives = 5;
+        let currentPhase = 1;
+        let timer;
+        let timeLeft = 0;
+        let isAnswering = false;
+        let currentCorrectOptionIndex = -1; 
+        let playerName = "Foca";
+        
+        const TOTAL_QUESTIONS = 24;
+        
+        // Deadline do Fechamento (30s sempre)
+        const TIME_PER_PHASE = { 1: 30, 2: 30, 3: 30 };
+        // Furos de Reportagem (Pontos)
+        const POINTS = { 1: 40, 2: 60, 3: 100 };
+
+        const screens = {
+            start: document.getElementById('start-screen'),
+            game: document.getElementById('game-screen'),
+            end: document.getElementById('end-screen')
+        };
+        const domQuestionNum = document.getElementById('question-number');
+        const domScore = document.getElementById('score-display');
+        const domLives = document.getElementById('lives-display');
+        const domPhaseDisplay = document.getElementById('phase-display');
+        const domTimeBar = document.getElementById('time-bar');
+        const domQuestionText = document.getElementById('question-text');
+        const domOptionsContainer = document.getElementById('options-container');
+        const playerNameInput = document.getElementById('player-name');
+        
+        const phaseBanner = document.getElementById('phase-banner');
+        const bannerTitle = document.getElementById('banner-title');
+        const bannerSubtitle = document.getElementById('banner-subtitle');
+
+        const modal = document.getElementById('feedback-modal');
+        const modalStamp = document.getElementById('modal-stamp');
+        const modalTitle = document.getElementById('modal-title');
+        const modalExplanation = document.getElementById('modal-explanation');
+        const modalPoints = document.getElementById('modal-points');
+        const lifeWarning = document.getElementById('life-warning');
+
+        function shuffleArray(array) {
+            let shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function updateLivesDisplay() {
+            let cameras = '';
+            for(let i=0; i<5; i++) {
+                cameras += i < lives ? '📸' : '☕'; // Se perder foto, vira café vazio
+            }
+            domLives.textContent = cameras;
+        }
+
+        function switchScreen(screenName) {
+            Object.values(screens).forEach(screen => {
+                screen.classList.add('hidden');
+                screen.classList.remove('animate-pop');
+            });
+            screens[screenName].classList.remove('hidden');
+            void screens[screenName].offsetWidth; 
+            screens[screenName].classList.add('animate-pop');
+        }
+
+        function startGame() {
+            const inputVal = playerNameInput.value.trim();
+            if(!inputVal) {
+                playerNameInput.classList.add('input-error');
+                playerNameInput.placeholder = "Identifique-se, Repórter!";
+                setTimeout(() => playerNameInput.classList.remove('input-error'), 500);
+                return;
+            }
+            playerName = inputVal;
+
+            const p1 = shuffleArray(phase1Questions);
+            const p2 = shuffleArray(phase2Questions);
+            const p3 = shuffleArray(phase3Questions);
+            
+            currentQuestions = [...p1, ...p2, ...p3];
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 5;
+            currentPhase = 1;
+            
+            domScore.textContent = score;
+            updateLivesDisplay();
+            
+            switchScreen('game');
+            showPhaseTransition(1, "Pauta 1", "Investigando as Fontes de Energia");
+        }
+
+        function showPhaseTransition(phase, title, subtitle) {
+            currentPhase = phase;
+            
+            domPhaseDisplay.innerHTML = `${title}`;
+            bannerTitle.textContent = title;
+            bannerSubtitle.textContent = subtitle;
+            
+            phaseBanner.classList.add('show');
+            
+            setTimeout(() => {
+                phaseBanner.classList.remove('show');
+                loadQuestion();
+            }, 2500);
+        }
+
+        function loadQuestion() {
+            if (lives <= 0) {
+                endGame(false);
+                return;
+            }
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                endGame(true);
+                return;
+            }
+
+            if (currentQuestionIndex === 8 && currentPhase === 1) {
+                showPhaseTransition(2, "Pauta 2", "Mistério: Cidades e Êxodo Rural");
+                return;
+            }
+            if (currentQuestionIndex === 16 && currentPhase === 2) {
+                showPhaseTransition(3, "Pauta 3", "No Rastro das Fábricas do Brasil");
+                return;
+            }
+
+            isAnswering = false;
+            const q = currentQuestions[currentQuestionIndex];
+            
+            domQuestionNum.textContent = currentQuestionIndex + 1;
+            domQuestionText.textContent = q.question;
+            
+            domOptionsContainer.innerHTML = '';
+            
+            let shuffledIndices = shuffleArray([0, 1, 2, 3]);
+            currentCorrectOptionIndex = -1;
+            
+            shuffledIndices.forEach((originalIndex, displayIndex) => {
+                if (originalIndex === q.answer) {
+                    currentCorrectOptionIndex = displayIndex;
+                }
+                
+                const optText = q.options[originalIndex];
+                const btn = document.createElement('button');
+                btn.className = 'btn-option animate-pop';
+                btn.style.animationDelay = `${displayIndex * 0.1}s`;
+                
+                btn.innerHTML = `
+                    <div class="letter-box w-10 h-10 flex items-center justify-center font-bold mr-4 shrink-0 transition-colors">
+                        ${String.fromCharCode(65 + displayIndex)}
+                    </div> 
+                    <span class="font-medium">${optText}</span>
+                `;
+                btn.onclick = () => handleAnswer(displayIndex);
+                domOptionsContainer.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = TIME_PER_PHASE[currentPhase];
+            updateTimeBar();
+
+            timer = setInterval(() => {
+                timeLeft -= 0.1;
+                updateTimeBar();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    handleAnswer(-1); // Estouro
+                }
+            }, 100);
+        }
+
+        function updateTimeBar() {
+            const percentage = (timeLeft / TIME_PER_PHASE[currentPhase]) * 100;
+            domTimeBar.style.width = `${Math.max(0, percentage)}%`;
+            
+            if (percentage < 30) domTimeBar.className = 'progress-bar danger';
+            else domTimeBar.className = 'progress-bar';
+        }
+
+        function handleAnswer(selectedIndex) {
+            if (isAnswering) return;
+            isAnswering = true;
+            clearInterval(timer);
+
+            const q = currentQuestions[currentQuestionIndex];
+            const buttons = domOptionsContainer.querySelectorAll('button');
+            
+            const isCorrect = selectedIndex === currentCorrectOptionIndex;
+            const isTimeout = selectedIndex === -1;
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.style.opacity = '0.6';
+                if (idx === currentCorrectOptionIndex) {
+                    btn.classList.add('correct');
+                    btn.style.opacity = '1';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('incorrect');
+                    btn.style.opacity = '1';
+                }
+            });
+
+            let pointsEarned = 0;
+            let lostLife = false;
+
+            if (isCorrect) {
+                const maxPoints = POINTS[currentPhase];
+                const timeMultiplier = Math.max(0.3, timeLeft / TIME_PER_PHASE[currentPhase]); 
+                pointsEarned = Math.round(maxPoints * timeMultiplier);
+                score += pointsEarned;
+            } else {
+                lives--;
+                lostLife = true;
+                updateLivesDisplay();
+            }
+
+            domScore.style.transform = 'scale(1.2)';
+            setTimeout(() => {
+                domScore.textContent = score;
+                domScore.style.transform = 'scale(1)';
+            }, 150);
+
+            showFeedbackModal(isCorrect, isTimeout, pointsEarned, q.explanation, lostLife);
+        }
+
+        function showFeedbackModal(isCorrect, isTimeout, pointsEarned, explanation, lostLife) {
+            modal.classList.remove('hidden');
+            
+            lifeWarning.classList.add('hidden');
+            if (lostLife) {
+                lifeWarning.classList.remove('hidden');
+            }
+
+            if (isTimeout) {
+                modalStamp.textContent = "ATRASOU!";
+                modalStamp.className = "stamp stamp-fake";
+                modalTitle.textContent = "Perdeu a Fechamento!";
+                modalTitle.className = "text-4xl font-headline font-black mb-2 text-red-600";
+                modalPoints.textContent = "0 Audiência";
+                modalPoints.className = "text-xl font-typewriter font-bold mb-6 text-gray-500";
+            } else if (isCorrect) {
+                modalStamp.textContent = "FATO!";
+                modalStamp.className = "stamp stamp-fact";
+                modalTitle.textContent = "Furo de Reportagem!";
+                modalTitle.className = "text-4xl font-headline font-black mb-2 text-green-600";
+                modalPoints.textContent = `+${pointsEarned} Leitores Novos`;
+                modalPoints.className = "text-xl font-typewriter font-bold mb-6 text-green-600";
+            } else {
+                modalStamp.textContent = "FAKE!";
+                modalStamp.className = "stamp stamp-fake";
+                modalTitle.textContent = "Notícia Falsa (Fake News)!";
+                modalTitle.className = "text-4xl font-headline font-black mb-2 text-red-600";
+                modalPoints.textContent = "0 Audiência";
+                modalPoints.className = "text-xl font-typewriter font-bold mb-6 text-red-600";
+            }
+
+            modalExplanation.innerHTML = `<span class="text-red-600 font-bold block mb-1">Nota do Editor:</span> ${explanation}`;
+        }
+
+        function nextQuestion() {
+            modal.classList.add('hidden');
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function endGame(victory) {
+            switchScreen('end');
+            
+            const titleEl = document.getElementById('end-title');
+            const subEl = document.getElementById('end-subtitle');
+            const feedbackMsg = document.getElementById('feedback-message');
+            const finalScoreEl = document.getElementById('final-score');
+            
+            finalScoreEl.textContent = score;
+
+            if (victory) {
+                titleEl.textContent = "Matéria Publicada! 🗞️";
+                titleEl.className = "text-5xl font-headline font-black mb-2 text-green-600";
+                subEl.textContent = `A reportagem de ${playerName} sobre a Indústria e Cidades ganhou prêmios!`;
+                feedbackMsg.textContent = "Excelente investigação. Você descobriu todos os detalhes sobre a energia e o rumo das fábricas brasileiras.";
+            } else {
+                titleEl.textContent = "Demitido... 📦";
+                titleEl.className = "text-5xl font-headline font-black mb-2 text-red-600";
+                subEl.textContent = `A máquina pifou. Faltaram fotos na pauta ${currentQuestionIndex + 1}.`;
+                feedbackMsg.textContent = "Reveja as fotos, revise suas fontes sobre Indústria e Energia, e tente uma nova capa depois!";
+            }
+
+            saveAndShowRanking(score);
+        }
+
+        function saveAndShowRanking(currentScore) {
+            let ranking = JSON.parse(localStorage.getItem('geonews_7ano_ranking')) || [];
+            
+            if (currentScore > 0) {
+                const date = new Date().toLocaleDateString('pt-BR', {day: '2-digit', month: 'short'});
+                ranking.push({ score: currentScore, date: date, name: playerName });
+            }
+            
+            ranking.sort((a, b) => b.score - a.score);
+            ranking = ranking.slice(0, 5);
+            
+            localStorage.setItem('geonews_7ano_ranking', JSON.stringify(ranking));
+            
+            const tbody = document.getElementById('ranking-body');
+            tbody.innerHTML = `
+                <tr class="bg-gray-200 text-sm">
+                    <th>Jornalista</th>
+                    <th>Audiência</th>
+                    <th>Edição</th>
+                </tr>
+            `;
+            
+            if (ranking.length === 0) {
+                tbody.innerHTML += `<tr><td colspan="3" class="text-gray-500 py-4">Arquivo vazio.</td></tr>`;
+            } else {
+                ranking.forEach((entry, index) => {
+                    let medal = index === 0 ? '🏆' : (index === 1 ? '🥈' : (index === 2 ? '🥉' : `${index+1}º`));
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="font-bold text-red-600">${medal} ${entry.name}</td>
+                            <td>${entry.score.toLocaleString()}</td>
+                            <td class="text-sm font-normal text-gray-500">${entry.date}</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        playerNameInput.addEventListener("keypress", (e) => { if (e.key === "Enter") { e.preventDefault(); document.getElementById('start-btn').click(); }});
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', () => { switchScreen('start'); });
+        document.getElementById('next-question-btn').addEventListener('click', nextQuestion);
+
+    </script>
+</body>
+</html>
